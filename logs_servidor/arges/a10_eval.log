@@ -1,0 +1,7 @@
+Loading weights:   0%|          | 0/222 [00:00<?, ?it/s]Loading weights: 100%|██████████| 222/222 [00:00<00:00, 9457.86it/s]
+bpb (ya medido) {"bpb": 0.4429792754104636, "archivos": 2000, "bytes": 22939658}
+cursores (ya medido) {"n": 20000, "em": 1589, "em_primera_linea": 1808, "compila": 19514, "multilinea": 2018, "multilinea_compila": 1752, "fuera_de_ambito": 832, "tasa_em": 0.07945, "tasa_em_primera_linea": 0.0904, "tasa_compilacion": 0.9757, "tasa_compilacion_multilinea": 0.8681863230921705, "tasa_fuera_de_ambito": 0.04263605616480476}
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (4982 > 4096). Running this sequence through the model will result in indexing errors
+[transformers] This is a friendly reminder - the current text generation call has exceeded the model's predefined maximum length (4096). Depending on the model, you may observe exceptions, performance degradation, or nothing at all.
+repofim {"con_stub": {"n": 5000, "em_resto_linea": 0.1268, "em_simbolo": 0.4232}, "sin_contexto": {"n": 5000, "em_resto_linea": 0.1608, "em_simbolo": 0.5092}}
+evalplus {"humaneval": {"muestras": "res/arges/humaneval.jsonl", "n": 164}, "mbpp": {"muestras": "res/arges/mbpp.jsonl", "n": 378}}

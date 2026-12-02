@@ -1,0 +1,9 @@
+{
+ "archivos": 20000,
+ "chars": 177046461,
+ "tokens_arges": 44629725,
+ "tokens_otro": 46801075,
+ "chars_por_token_arges": 3.967,
+ "chars_por_token_otro": 3.783,
+ "ahorro_arges": 0.0464
+}

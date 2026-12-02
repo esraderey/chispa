@@ -1,0 +1,74 @@
+ya hecho: a0_pip
+ya hecho: a0_b20
+ya hecho: a1_descargar
+2026-12-02T07:27:25Z empieza a2_agrupar
+2026-12-02T07:44:27Z empieza a3_huellas
+2026-12-02T07:44:33Z empieza a4_puntuar
+2026-12-02T09:01:59Z empieza a5_tok
+2026-12-02T09:02:13Z empieza a5_tok_comparar
+filtros del corpus:
+{
+ "filtros": {
+  "registros": 5361373,
+  "aceptados": 2482063,
+  "licencia": 2066260,
+  "no_parsea": 453381,
+  "literales": 237695,
+  "autogenerado": 120709,
+  "control": 1256,
+  "anidado": 9
+ },
+ "particion": {
+  "train_repos": 226119,
+  "train_archivos": 2406925,
+  "train_chars": 23311827123,
+  "heldout_repos": 6958,
+  "heldout_archivos": 75138,
+  "heldout_chars": 667275220
+ },
+ "licencias": [
+  "apache-2.0",
+  "bsd-2-clause",
+  "bsd-3-clause",
+  "isc",
+  "mit"
+ ],
+ "max_literales": 0.65,
+ "python": "3.12.3"
+}
+corpus que deja cada umbral del clasificador (elegir UMBRAL para la etapa 2):
+{
+ "modelo": "HuggingFaceTB/python-edu-scorer",
+ "archivos": 2406925,
+ "chars": 23311827123,
+ "por_umbral": {
+  "1.0": {
+   "archivos": 2403800,
+   "frac_chars": 0.9969
+  },
+  "1.5": {
+   "archivos": 2318566,
+   "frac_chars": 0.9046
+  },
+  "2.0": {
+   "archivos": 1756962,
+   "frac_chars": 0.5686
+  },
+  "2.5": {
+   "archivos": 745034,
+   "frac_chars": 0.1972
+  },
+  "3.0": {
+   "archivos": 232813,
+   "frac_chars": 0.0534
+  },
+  "3.5": {
+   "archivos": 65303,
+   "frac_chars": 0.0132
+  },
+  "4.0": {
+   "archivos": 12824,
+   "frac_chars": 0.002
+  }
+ }
+}ARGES_DATOS_OK

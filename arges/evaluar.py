@@ -18,7 +18,7 @@ Uso: python -m arges.evaluar --hf hf/chispa-arges-40m-python --datos DATOS_ARGES
 """
 from __future__ import annotations
 
-import argparse, ast, json, math, random, re, time
+import argparse, ast, hashlib, json, math, random, re, time
 from pathlib import Path
 
 import torch
@@ -39,6 +39,16 @@ def fichas(tk):
     return {"pre": "<fim_prefix>", "suf": "<fim_suffix>", "mid": "<fim_middle>", "repo": False}
 
 
+def huella(hf_dir) -> str:
+    """sha256 de los pesos del directorio HF: --reanudar no mezcla resultados de dos exportaciones distintas."""
+    h = hashlib.sha256()
+    for f in sorted(Path(hf_dir).glob("*.safetensors")) + sorted(Path(hf_dir).glob("*.bin")):
+        with open(f, "rb") as fh:
+            for b in iter(lambda: fh.read(1 << 24), b""):
+                h.update(b)
+    return h.hexdigest()[:16]
+
+
 def cargar(hf_dir, dev):
     from transformers import AutoModelForCausalLM, AutoTokenizer
     tk = AutoTokenizer.from_pretrained(hf_dir); tk.padding_side = "left"
@@ -46,14 +56,23 @@ def cargar(hf_dir, dev):
     return m, tk
 
 
-def generar(m, tk, prompts, max_new, lote):
-    """Voraz, por lotes ordenados por longitud; corta en el primer token de parada."""
+def generar(m, tk, prompts, max_new, lote, presupuesto=1 << 28):
+    """Voraz, por lotes ordenados por longitud en tokens; corta en el primer token de parada.
+
+    Con relleno a la izquierda SDPA recibe una máscara y cae al kernel matemático, que materializa las puntuaciones del
+    prellenado: lote × cabezas × L² floats (con L = 4,096 y lote 64 pidió 38 GiB en la H100). El lote se achica para que
+    lote × L² no pase de `presupuesto` (2^28: ~8.6 GB con 8 cabezas en fp32)."""
     v = tk.get_vocab()
     stop = [v[s] for s in PARADAS if s in v]
-    orden = sorted(range(len(prompts)), key=lambda k: len(prompts[k]))
+    largos = [len(x) for x in tk(prompts, add_special_tokens=False).input_ids]
+    orden = sorted(range(len(prompts)), key=lambda k: largos[k])
     out = [None] * len(prompts)
-    for s in range(0, len(orden), lote):
-        idx = orden[s:s + lote]
+    s = 0
+    while s < len(orden):
+        n = 1  # orden creciente: el último del lote es el más largo y fija el relleno
+        while n < lote and s + n < len(orden) and (n + 1) * (largos[orden[s + n]] + max_new) ** 2 <= presupuesto:
+            n += 1
+        idx = orden[s:s + n]; s += n
         enc = tk([prompts[k] for k in idx], return_tensors="pt", padding=True, add_special_tokens=False).to(m.device)
         with torch.no_grad():
             g = m.generate(**enc, max_new_tokens=max_new, do_sample=False, eos_token_id=stop, pad_token_id=tk.pad_token_id)
@@ -277,14 +296,26 @@ def main():
     ap.add_argument("--bpb-archivos", type=int, default=2000); ap.add_argument("--seed", type=int, default=1337)
     ap.add_argument("--max-new", type=int, default=128); ap.add_argument("--lote", type=int, default=64)
     ap.add_argument("--que", default="bpb,cursores,repofim")
+    ap.add_argument("--reanudar", action="store_true",
+                    help="conservar las partes ya medidas en OUT/arges_eval.json si son del mismo modelo y la misma semilla")
     a = ap.parse_args()
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     m, tk = cargar(a.hf, dev)
     ctx = m.config.max_position_embeddings
     datos = Path(a.datos)
-    res = {"hf": a.hf, "seed": a.seed, "dispositivo": dev}
+    res = {"hf": a.hf, "seed": a.seed, "dispositivo": dev, "huella": huella(a.hf)}
+    previo = {}
+    if a.reanudar and (out / "arges_eval.json").exists():
+        previo = json.load(open(out / "arges_eval.json"))
+        # sin "huella": resultados de antes de que existiera (mismo directorio y semilla)
+        if (previo.get("hf"), previo.get("seed")) != (a.hf, a.seed) or previo.get("huella", res["huella"]) != res["huella"]:
+            previo = {}
     for q in a.que.split(","):
+        if q in previo:
+            res[q] = previo[q]; res.setdefault("segundos", {})[q] = previo.get("segundos", {}).get(q)
+            print(q, "(ya medido)", json.dumps(res[q]), flush=True)
+            continue
         t = time.time()
         if q == "bpb":
             res[q] = bpb(m, tk, datos, a.bpb_archivos, ctx)

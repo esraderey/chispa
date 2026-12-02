@@ -32,10 +32,14 @@ MEZCLA_DEC = {"py": 0.48, "packs4k": 0.40, "sint": 0.12}
 
 
 class Corriente:
-    def __init__(self, datos: Path, nombre: str, L: int):
+    """Fragmentos de una corriente. Por defecto se cargan en RAM: en RunPod /workspace es un sistema de archivos de red y
+    leer ventanas al azar con memmap añade latencia a cada paso (--memmap para no cargarlos)."""
+
+    def __init__(self, datos: Path, nombre: str, L: int, ram: bool = True):
         bins = [b for b in sorted((datos / "tok").glob(f"{nombre}-*.bin")) if b.stat().st_size // 2 > L]
-        self.t = [np.memmap(b, np.uint16, "r") for b in bins]
-        self.c = [np.memmap(b.with_suffix(".cls"), np.uint8, "r") for b in bins]
+        abrir = (lambda p, t: np.fromfile(p, t)) if ram else (lambda p, t: np.memmap(p, t, "r"))
+        self.t = [abrir(b, np.uint16) for b in bins]
+        self.c = [abrir(b.with_suffix(".cls"), np.uint8) for b in bins]
         self.i = [np.fromfile(b.with_suffix(".idx"), np.int64) for b in bins]
         self.tokens = int(sum(len(t) for t in self.t))
         self.p = np.array([len(t) for t in self.t], float) / max(1, self.tokens)
@@ -82,8 +86,9 @@ def commit():
     try:
         return subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=Path(__file__).parent,
                                        stderr=subprocess.DEVNULL).decode().strip()
-    except Exception:
-        return "sin-git"
+    except Exception:  # en el pod el código llega empaquetado: servidor/runpod_pod.py subir deja CODIGO.txt
+        c = Path(__file__).resolve().parents[1] / "CODIGO.txt"
+        return c.read_text(encoding="utf-8").strip() if c.exists() else "sin-git"
 
 
 def entrenar(a):
@@ -101,7 +106,9 @@ def entrenar(a):
     bt = a.batch_tokens
     steps = max(2, math.ceil(a.tokens * a.escala / bt))
     w_steps = max(1, round(a.warm * a.escala / bt)); d0 = steps - max(1, round(a.decay * a.escala / bt))
-    corrientes = {n: Corriente(datos, n, max(a.ctx_est, a.ctx_dec) + 1) for n in ("py", "packs", "packs4k", "sint")}
+    t_carga = time.time()
+    corrientes = {n: Corriente(datos, n, max(a.ctx_est, a.ctx_dec) + 1, ram=not a.memmap) for n in ("py", "packs", "packs4k", "sint")}
+    print(f"fragmentos {'en memmap' if a.memmap else 'cargados en RAM'} en {time.time() - t_carga:.0f} s", flush=True)
     corrientes = {n: v for n, v in corrientes.items() if v.tokens}
     assert corrientes, "sin fragmentos: python -m arges.fragmentos ..."
     m_est, m_dec = efectiva(MEZCLA_EST, corrientes), efectiva(MEZCLA_DEC, corrientes)
@@ -205,6 +212,7 @@ def parser():
     ap.add_argument("--freno", default=""); ap.add_argument("--log-every", type=int, default=20)
     ap.add_argument("--ckpt-min", type=float, default=20)
     ap.add_argument("--foto-cada", type=int, default=1000, help="pasos entre fotos del modelo (0 = ninguna)")
+    ap.add_argument("--memmap", action="store_true", help="leer los fragmentos con memmap en vez de cargarlos en RAM")
     return ap
 
 

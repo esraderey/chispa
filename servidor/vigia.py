@@ -6,7 +6,8 @@ Eventos: datos_ok, ok, caido (el script murió sin terminar), nan, eta_alta, col
 disco (≥ 90 %), inalcanzable (SSH falla --max-fallos veces seguidas), train_inicio y decaimiento (hitos para revisar).
 --vistos lista los eventos ya atendidos, para no repetirlos.
 
-Uso: python servidor/vigia.py --host root@IP --puerto N [--clave ~/.ssh/chispa_gpu] [--vistos train_inicio,...]
+Uso: python servidor/vigia.py --runpod [--vistos train_inicio,...]
+     python servidor/vigia.py --host root@IP --puerto N [--clave ~/.ssh/chispa_gpu]
 """
 from __future__ import annotations
 
@@ -20,11 +21,21 @@ def consultar(a):
     if a.local:  # pruebas: ejecuta estado.py en esta máquina
         cmd, entrada = [sys.executable, str(ESTADO)], None
     else:
+        if a.runpod:  # destino SSH del pod registrado, consultado a la API en cada vuelta (cambia si el pod reinicia)
+            sys.path.insert(0, str(ESTADO.parent))
+            from runpod_pod import destino
+            try:
+                dst = destino()
+            except SystemExit:
+                return None
+            if not dst:
+                return None
+            a.host, a.puerto = dst
         cmd = ["ssh", "-i", os.path.expanduser(a.clave), "-p", str(a.puerto), "-o", "BatchMode=yes", "-o", "ConnectTimeout=20",
                "-o", "StrictHostKeyChecking=accept-new", "-o", "ServerAliveInterval=15", a.host, "python3", "-"]
         entrada = ESTADO.read_text(encoding="utf-8")
     try:
-        p = subprocess.run(cmd, input=entrada, capture_output=True, text=True, timeout=120)
+        p = subprocess.run(cmd, input=entrada, capture_output=True, encoding="utf-8", errors="replace", timeout=120)
         return json.loads(p.stdout.strip().splitlines()[-1]) if p.returncode == 0 and p.stdout.strip() else None
     except (subprocess.SubprocessError, OSError, ValueError, IndexError):
         return None
@@ -53,7 +64,10 @@ def eventos(r, vistos, a):
         return "colgado", f"log de entrenamiento sin cambios desde hace {r['train_edad_s'] // 60} min"
     if u.get("fase") == "dec" and "decaimiento" not in vistos:
         return "decaimiento", f"empieza el decaimiento (ventana {u.get('ctx')}), ce {u.get('ce')}"
-    if (r.get("disco_pct") or 0) >= 90 and "disco" not in vistos:
+    usado = r.get("workspace_gb")
+    if usado is not None and usado >= 0.9 * a.volumen_gb and "disco" not in vistos:
+        return "disco", f"/workspace ocupa {usado} GB de {a.volumen_gb} GB"
+    if usado is None and (r.get("disco_pct") or 0) >= 90 and "disco" not in vistos:
         return "disco", f"disco al {r['disco_pct']} %, libres {r.get('disco_libre_gb')} GB"
     return None
 
@@ -62,8 +76,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--host"); ap.add_argument("--puerto", type=int, default=22); ap.add_argument("--clave", default="~/.ssh/chispa_gpu")
     ap.add_argument("--intervalo", type=int, default=300); ap.add_argument("--max-fallos", type=int, default=6)
+    ap.add_argument("--volumen-gb", type=float, default=150.0)
     ap.add_argument("--eta-max", type=float, default=10.0); ap.add_argument("--colgado-min", type=float, default=20)
     ap.add_argument("--vistos", default=""); ap.add_argument("--log", default=str(Path(__file__).parents[1] / "logs_servidor" / "arges_vigia.jsonl"))
+    ap.add_argument("--runpod", action="store_true", help="tomar host y puerto del pod registrado por runpod_pod.py")
     ap.add_argument("--local", action="store_true"); ap.add_argument("--una", action="store_true", help="una consulta y sale")
     a = ap.parse_args()
     vistos = set(filter(None, a.vistos.split(",")))

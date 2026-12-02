@@ -1,0 +1,53 @@
+{
+ "hf": "/workspace/hf/chispa-arges-40m-python",
+ "seed": 1337,
+ "dispositivo": "cuda",
+ "huella": "02736c442031a981",
+ "bpb": {
+  "bpb": 0.4429792754104636,
+  "archivos": 2000,
+  "bytes": 22939658
+ },
+ "segundos": {
+  "bpb": 54.9,
+  "cursores": 1427.8,
+  "repofim": 1549.6,
+  "evalplus": 53.2
+ },
+ "cursores": {
+  "n": 20000,
+  "em": 1589,
+  "em_primera_linea": 1808,
+  "compila": 19514,
+  "multilinea": 2018,
+  "multilinea_compila": 1752,
+  "fuera_de_ambito": 832,
+  "tasa_em": 0.07945,
+  "tasa_em_primera_linea": 0.0904,
+  "tasa_compilacion": 0.9757,
+  "tasa_compilacion_multilinea": 0.8681863230921705,
+  "tasa_fuera_de_ambito": 0.04263605616480476
+ },
+ "repofim": {
+  "con_stub": {
+   "n": 5000,
+   "em_resto_linea": 0.1268,
+   "em_simbolo": 0.4232
+  },
+  "sin_contexto": {
+   "n": 5000,
+   "em_resto_linea": 0.1608,
+   "em_simbolo": 0.5092
+  }
+ },
+ "evalplus": {
+  "humaneval": {
+   "muestras": "res/arges/humaneval.jsonl",
+   "n": 164
+  },
+  "mbpp": {
+   "muestras": "res/arges/mbpp.jsonl",
+   "n": 378
+  }
+ }
+}

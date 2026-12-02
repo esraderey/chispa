@@ -1,0 +1,5 @@
+Loading weights:   0%|          | 0/110 [00:00<?, ?it/s]Loading weights:  19%|█▉        | 21/110 [00:00<00:00, 185.83it/s]Loading weights:  53%|█████▎    | 58/110 [00:00<00:00, 273.87it/s]Loading weights:  94%|█████████▎| 103/110 [00:00<00:00, 327.52it/s]Loading weights: 100%|██████████| 110/110 [00:00<00:00, 324.48it/s]
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (1628 > 1024). Running this sequence through the model will result in indexing errors
+bpb {"bpb": 0.5896466540670265, "archivos": 2000, "bytes": 22939658}
+cursores {"n": 20000, "em": 60, "em_primera_linea": 384, "compila": 4745, "multilinea": 15763, "multilinea_compila": 2072, "fuera_de_ambito": 513, "tasa_em": 0.003, "tasa_em_primera_linea": 0.0192, "tasa_compilacion": 0.23725, "tasa_compilacion_multilinea": 0.13144705956987884, "tasa_fuera_de_ambito": 0.10811380400421497}
+repofim {"sin_contexto": {"n": 5000, "em_resto_linea": 0.0112, "em_simbolo": 0.0656}}

@@ -1,0 +1,35 @@
+{
+ "modelo": "HuggingFaceTB/python-edu-scorer",
+ "archivos": 2406925,
+ "chars": 23311827123,
+ "por_umbral": {
+  "1.0": {
+   "archivos": 2403800,
+   "frac_chars": 0.9969
+  },
+  "1.5": {
+   "archivos": 2318566,
+   "frac_chars": 0.9046
+  },
+  "2.0": {
+   "archivos": 1756962,
+   "frac_chars": 0.5686
+  },
+  "2.5": {
+   "archivos": 745034,
+   "frac_chars": 0.1972
+  },
+  "3.0": {
+   "archivos": 232813,
+   "frac_chars": 0.0534
+  },
+  "3.5": {
+   "archivos": 65303,
+   "frac_chars": 0.0132
+  },
+  "4.0": {
+   "archivos": 12824,
+   "frac_chars": 0.002
+  }
+ }
+}

@@ -54,14 +54,17 @@ def _trabajo(args):
                 st[m] += 1
             else:
                 files.append(f)
-        if corriente in ("py", "sint"):
-            for f in files:
-                if corriente == "py" and umbral is not None and f.get("edu", math.inf) < umbral:
-                    st["edu_bajo"] += 1; continue
-                add(*documento(f["content"], rng))
-        else:
-            for segs, tipo in paquetes({"repo": r["repo"], "files": files}, rng, max_chars=CHARS_PACK[corriente]):
-                add(segs, tipo)
+        try:
+            if corriente in ("py", "sint"):
+                for f in files:
+                    if corriente == "py" and umbral is not None and f.get("edu", math.inf) < umbral:
+                        st["edu_bajo"] += 1; continue
+                    add(*documento(f["content"], rng))
+            else:
+                for segs, tipo in paquetes({"repo": r["repo"], "files": files}, rng, max_chars=CHARS_PACK[corriente]):
+                    add(segs, tipo)
+        except Exception:  # se cuenta en el manifiesto; lo ya añadido del repositorio se conserva
+            st["excepcion"] += 1
     out = Path(datos) / "tok"
     if ids:
         np.frombuffer(ids, dtype=np.uint16).tofile(out / f"{corriente}-{k:03d}.bin")

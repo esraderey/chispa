@@ -1,0 +1,96 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/201 [00:00<?, ?it/s]Loading weights: 100%|██████████| 201/201 [00:00<00:00, 4360.82it/s]
+train-00.jsonl.gz 37902
+train-01.jsonl.gz 35564
+train-02.jsonl.gz 39675
+train-03.jsonl.gz 35678
+train-04.jsonl.gz 39116
+train-05.jsonl.gz 39467
+train-06.jsonl.gz 36898
+train-07.jsonl.gz 37466
+train-08.jsonl.gz 38648
+train-09.jsonl.gz 36390
+train-10.jsonl.gz 35478
+train-11.jsonl.gz 32701
+train-12.jsonl.gz 37198
+train-13.jsonl.gz 39441
+train-14.jsonl.gz 35508
+train-15.jsonl.gz 38333
+train-16.jsonl.gz 38523
+train-17.jsonl.gz 37394
+train-18.jsonl.gz 44692
+train-19.jsonl.gz 35811
+train-20.jsonl.gz 35157
+train-21.jsonl.gz 40172
+train-22.jsonl.gz 35892
+train-23.jsonl.gz 36219
+train-24.jsonl.gz 37812
+train-25.jsonl.gz 39759
+train-26.jsonl.gz 39209
+train-27.jsonl.gz 35402
+train-28.jsonl.gz 36455
+train-29.jsonl.gz 37234
+train-30.jsonl.gz 34636
+train-31.jsonl.gz 39653
+train-32.jsonl.gz 38004
+train-33.jsonl.gz 38903
+train-34.jsonl.gz 32176
+train-35.jsonl.gz 33413
+train-36.jsonl.gz 38938
+train-37.jsonl.gz 38949
+train-38.jsonl.gz 41228
+train-39.jsonl.gz 37036
+train-40.jsonl.gz 41460
+train-41.jsonl.gz 37044
+train-42.jsonl.gz 35687
+train-43.jsonl.gz 35870
+train-44.jsonl.gz 36994
+train-45.jsonl.gz 41378
+train-46.jsonl.gz 34791
+train-47.jsonl.gz 36620
+train-48.jsonl.gz 41991
+train-49.jsonl.gz 36331
+train-50.jsonl.gz 37049
+train-51.jsonl.gz 32938
+train-52.jsonl.gz 35610
+train-53.jsonl.gz 37458
+train-54.jsonl.gz 39599
+train-55.jsonl.gz 36167
+train-56.jsonl.gz 34816
+train-57.jsonl.gz 38085
+train-58.jsonl.gz 33427
+train-59.jsonl.gz 39099
+train-60.jsonl.gz 39231
+train-61.jsonl.gz 46643
+train-62.jsonl.gz 36203
+train-63.jsonl.gz 44304
+{
+ "1.0": {
+  "archivos": 2403800,
+  "frac_chars": 0.9969
+ },
+ "1.5": {
+  "archivos": 2318566,
+  "frac_chars": 0.9046
+ },
+ "2.0": {
+  "archivos": 1756962,
+  "frac_chars": 0.5686
+ },
+ "2.5": {
+  "archivos": 745034,
+  "frac_chars": 0.1972
+ },
+ "3.0": {
+  "archivos": 232813,
+  "frac_chars": 0.0534
+ },
+ "3.5": {
+  "archivos": 65303,
+  "frac_chars": 0.0132
+ },
+ "4.0": {
+  "archivos": 12824,
+  "frac_chars": 0.002
+ }
+}

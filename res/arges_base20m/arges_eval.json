@@ -1,0 +1,37 @@
+{
+ "hf": "/workspace/hf/chispa-20m-python",
+ "seed": 1337,
+ "dispositivo": "cuda",
+ "huella": "dbd944c1f6defb09",
+ "bpb": {
+  "bpb": 0.5896466540670265,
+  "archivos": 2000,
+  "bytes": 22939658
+ },
+ "segundos": {
+  "bpb": 65.1,
+  "cursores": 1034.7,
+  "repofim": 676.4
+ },
+ "cursores": {
+  "n": 20000,
+  "em": 60,
+  "em_primera_linea": 384,
+  "compila": 4745,
+  "multilinea": 15763,
+  "multilinea_compila": 2072,
+  "fuera_de_ambito": 513,
+  "tasa_em": 0.003,
+  "tasa_em_primera_linea": 0.0192,
+  "tasa_compilacion": 0.23725,
+  "tasa_compilacion_multilinea": 0.13144705956987884,
+  "tasa_fuera_de_ambito": 0.10811380400421497
+ },
+ "repofim": {
+  "sin_contexto": {
+   "n": 5000,
+   "em_resto_linea": 0.0112,
+   "em_simbolo": 0.0656
+  }
+ }
+}

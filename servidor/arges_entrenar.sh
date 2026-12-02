@@ -25,6 +25,6 @@ paso a7_pruebas python -m pytest tests -q -rs          # incluye FlexAttention +
 grep -q "1 skipped" logs/a7_pruebas.log && { echo "la prueba de FlexAttention se saltó: revisar Triton"; exit 1; }
 paso a8_train python -m arges.train --datos $D --out $R --compile --flex
 paso a9_export python -m arges.export_hf --modelo $R/final.pt --datos $D --out $HF
-paso a10_eval python -m arges.evaluar --hf $HF --datos $D --out res/arges --que bpb,cursores,repofim,evalplus
-paso a10_eval_20m python -m arges.evaluar --hf $B20 --datos $D --out res/arges_base20m --que bpb,cursores,repofim
+paso a10_eval python -m arges.evaluar --hf $HF --datos $D --out res/arges --que bpb,cursores,repofim,evalplus --reanudar
+paso a10_eval_20m python -m arges.evaluar --hf $B20 --datos $D --out res/arges_base20m --que bpb,cursores,repofim --reanudar
 echo ARGES_OK | tee logs/arges.done
