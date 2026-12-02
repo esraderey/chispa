@@ -16,7 +16,9 @@ negative, are generated from raw artifacts. Code in Python + PyTorch; the base m
 | `PREDICCIONES.md` | Predicciones del autor, fechadas en git antes de los resultados |
 | `RESULTADOS.md` | Tabla de resultados generada por `python -m chispa.informe` desde `res/` |
 | `chispa/` | Datos, tokenizador, modelo, entrenamiento, E1–E5, exportación a Hugging Face |
-| `servidor/` | Las tres fases para una GPU alquilada (`todo.sh` las encadena) |
+| `arges/`, `ARGES.md` | Segundo modelo: CHISPA-Arges-40M (Qwen3ForCausalLM, 39,733,120 parámetros); código y ensayo local, aún sin entrenar |
+| `tests/` | Pruebas de Arges (`python -m pytest tests -q`) |
+| `servidor/` | Las tres fases para una GPU alquilada (`todo.sh` las encadena); `arges_datos.sh` y `arges_entrenar.sh` para Arges-40M |
 
 ## Los experimentos
 
