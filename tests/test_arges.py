@@ -236,3 +236,38 @@ def test_flex_igual_a_sdpa_y_compilado():
     for h, g in grads[1:]:
         assert (h - grads[0][0]).abs().max() < 1e-3
         assert (g - grads[0][1]).abs().max() / grads[0][1].abs().max() < 1e-2
+
+
+def test_entrenamiento_con_fotos(tmp_path, tk):
+    """El trainer de punta a punta con un modelo diminuto: fases, fotos en safetensors, estable.pt con optimizadores."""
+    import json
+    import numpy as np
+    from safetensors import safe_open
+    from arges import train
+    datos = tmp_path / "datos"; (datos / "tok").mkdir(parents=True)
+    tk.save(str(datos / "tok" / "tokenizer.json"))
+    g = np.random.default_rng(0)
+    for nombre in ("py", "packs"):
+        t = g.integers(8, 700, 20000).astype(np.uint16); t[149::150] = 0  # documentos de 150 tokens
+        t.tofile(datos / "tok" / f"{nombre}-000.bin"); np.zeros(len(t), np.uint8).tofile(datos / "tok" / f"{nombre}-000.cls")
+        np.concatenate([[0], np.flatnonzero(t == 0)[:-1] + 1]).astype(np.int64).tofile(datos / "tok" / f"{nombre}-000.idx")
+    out = tmp_path / "run"
+    train.entrenar(train.parser().parse_args([
+        "--datos", str(datos), "--out", str(out), "--tokens", "2048", "--warm", "256", "--decay", "768",
+        "--batch-tokens", "256", "--ctx-est", "32", "--ctx-dec", "64", "--micro-est", "4", "--micro-dec", "2",
+        "--d", "64", "--layers", "2", "--heads", "4", "--kv", "2", "--hd", "16", "--ffn", "96",
+        "--foto-cada", "3", "--ckpt-min", "0", "--log-every", "1"]))
+    log = [json.loads(l) for l in open(out / "log.jsonl")]
+    assert len(log) == 8 and log[-1]["fase"] == "dec" and log[-1]["ctx"] == 64 and log[0]["ctx"] == 32
+    fotos = sorted((out / "fotos").glob("*.safetensors"))
+    assert [f.name for f in fotos] == ["paso-000003.safetensors", "paso-000006.safetensors"]
+    pesos = []
+    for f in fotos:
+        with safe_open(str(f), "pt") as s:
+            assert int(s.metadata()["paso"]) == int(f.stem[-6:])
+            pesos.append({k: s.get_tensor(k) for k in s.keys()})
+    m = Arges(Config(**json.loads(open(out / "config.json").read())["config"]))
+    assert set(pesos[0]) == set(m.state_dict()) and all(v.dtype == torch.float32 for v in pesos[0].values())
+    assert not torch.equal(pesos[0]["layers.0.mlp.up_proj.weight"], pesos[1]["layers.0.mlp.up_proj.weight"])
+    est = torch.load(out / "estable.pt", weights_only=False)
+    assert est["step"] == 4 and len(est["opts"]) == 2 and (out / "final.pt").exists() and not (out / "ckpt.pt").exists()

@@ -51,7 +51,12 @@ Correcciones al pliego: CHISPA-20M tiene 20,119,360 parámetros (no 20,120,000) 
 - Decaimiento 1.20B: ventana de 4,096, `packs4k` 40 % (`py` 48, `sint` 12), LR lineal a 0, λ_MTP lineal a 0 y pérdida
   ponderada: 1.35 en identificadores ligados en carga, atributos `.x` y nombres de argumentos con nombre; 0.25 en
   comentarios y docstrings. El log informa también la entropía sin ponderar (`ce`) para comparar entre fases.
-- Antes del decaimiento se guarda `estable.pt`, para poder repetir el decaimiento con otra mezcla sin rehacer el tramo estable.
+- Antes del decaimiento se guarda `estable.pt` con el estado de los dos optimizadores, para poder repetir el decaimiento
+  con otra mezcla sin rehacer el tramo estable.
+- Cada 1,000 pasos (`--foto-cada`) se guarda una foto de los pesos fp32 en `fotos/paso-NNNNNN.safetensors`, sin pickle,
+  con paso, tokens y fase en los metadatos: 22 fotos de ~165 MB (~3.6 GB). Sirven para ramificar decaimientos desde
+  puntos intermedios (sin estado del optimizador) y como trayectoria de preentrenamiento desde cero para medir, fuera de
+  la corrida, la compresión de checkpoints de z-space-core, cuyo benchmark publicado es de afinado (Pythia-410M, lote 1).
 - **Primera corrida sin sintéticos** (decisión del 2026-12-02): el 15 % de `sint` pasa a `py`, así que la mezcla efectiva
   es `py` 75 / `packs` 25 en el tramo estable y `py` 60 / `packs4k` 40 en el decaimiento; los Repo-Packs conservan las
   proporciones del pliego. La mezcla efectiva queda en `config.json` y el log lleva `eta_h`.
@@ -103,9 +108,9 @@ se elige mirando `edu.json` después de `puntuar`.
 
 ## Ensayo local (RTX 4060, 2026-12-02)
 
-- `python -m pytest tests -q`: 12 pruebas pasan (arquitectura exacta, aislamiento por documento, exportación a Qwen3,
+- `python -m pytest tests -q`: 13 pruebas pasan (arquitectura exacta, aislamiento por documento, exportación a Qwen3,
   pérdida y MTP, Muon y decaimiento cauto, tokenizador, FIM, clases léxicas, stubs, Repo-Packs, filtros del corpus,
-  mezcla sin sintéticos) y 1 se salta: FlexAttention compilada, que necesita Triton y corre en el servidor.
+  mezcla sin sintéticos, entrenamiento de punta a punta con fotos) y 1 se salta: FlexAttention compilada, que necesita Triton y corre en el servidor.
 - Corpus local → tokenizador de 16,384 piezas → fragmentos `py` (7.4M tokens), `packs`, `packs4k`.
 - Entrenamiento del modelo completo de 39.7M con `--escala 5e-4`: 46 pasos, 3.0M tokens, ~17,500 tok/s con ventana de
   2,048 y ~13,000 con 4,096 (SDPA sin compilar). Entropía de 9.78 a ~5.4-6.0; en el paso 37 entra el decaimiento
@@ -117,9 +122,19 @@ se elige mirando `edu.json` después de `puntuar`.
 
 ## Lanzamiento en RunPod (corrida sin sintéticos)
 
-Pod: 1× H100 80 GB, imagen con PyTorch ≥ 2.5 (B20 usó 2.8.0+cu128) y un volumen de ≥ 150 GB en `/workspace` (los 54
-fragmentos crudos de codeparrot-clean, el corpus filtrado y los fragmentos tokenizados). Los dos scripts paran en el
-primer error y son relanzables: cada paso deja `logs/<paso>.done` y el entrenamiento se reanuda desde `ckpt.pt`.
+Pod: 1× **H100 SXM 80 GB** (la misma GPU que B20, así la estimación de velocidad tiene ancla), ≥ 16 vCPU y ≥ 125 GB de
+RAM, plantilla RunPod PyTorch 2.8 (CUDA 12.8), 50 GB de disco de contenedor y **150 GB de volumen** en `/workspace`.
+Pico de disco esperado, extrapolado de la muestra local: ~13 GB de crudos de codeparrot-clean, ~5 GB de corpus
+filtrado, ~8 GB de cubetas temporales y ~30-35 GB de fragmentos tokenizados (3 bytes por token): unos 60 GB. Los
+procesos paralelos salen de `servidor/cpus.py` (CPUs del cgroup, tope 24), porque `nproc` puede ver las del host.
+Los dos scripts paran en el primer error y son relanzables: cada paso deja `logs/<paso>.done` y el entrenamiento se
+reanuda desde `ckpt.pt`.
+
+Vigilancia: `servidor/vigia.py` corre en el PC local, consulta el pod por SSH cada 5 minutos con `servidor/estado.py`
+(solo lectura), anota cada estado en `logs_servidor/arges_vigia.jsonl` y termina al primer evento que pida atención:
+etapa terminada, script caído, pérdida NaN, ETA > 10 h, log de entrenamiento parado 20 minutos, disco ≥ 90 %, pod
+inalcanzable 30 minutos, y los hitos de inicio del entrenamiento y del decaimiento. Si el PC se duerme, la vigilancia se
+pausa pero la corrida sigue en el pod.
 
 1. Poner el código en `/workspace/chispa-lab` (clonar `esraderey/chispa` después de subir Arges, o copiarlo).
 2. Etapa 1, datos (~2-3 h, casi todo CPU):
@@ -136,8 +151,8 @@ primer error y son relanzables: cada paso deja `logs/<paso>.done` y el entrenami
    Arges hace ~2.5× más FLOPs por token con ventana de 2,048, así que cabe esperar ~250-350k tok/s: 5-7 h de
    entrenamiento, más la etapa 1 y ~1 h de evaluación, del orden de 25-35 USD. Si `eta_h` pasa de ~10 h, conviene parar
    y revisar antes de seguir gastando.
-6. Traer de vuelta: `hf/chispa-arges-40m-python`, `res/arges`, `res/arges_base20m`, `logs/`, `runs/arges40m/config.json`
-   y `log.jsonl`, y `datos_arges/repos/stats.json`, `edu.json` y `tok/*.json`. Las muestras de HumanEval+/MBPP+
+6. Traer de vuelta: `hf/chispa-arges-40m-python`, `res/arges`, `res/arges_base20m`, `logs/`, `runs/arges40m/config.json`,
+   `log.jsonl`, `estable.pt` y `fotos/` (~3.6 GB, para el experimento de z-space), y `datos_arges/repos/stats.json`, `edu.json` y `tok/*.json`. Las muestras de HumanEval+/MBPP+
    (`res/arges/*.jsonl`) se ejecutan aparte, en un sandbox, con `evalplus.evaluate`.
 
 ## Formato de inferencia (extensión del editor)

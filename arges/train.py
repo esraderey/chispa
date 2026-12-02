@@ -9,8 +9,10 @@ Muon (lr 0.015) sobre matrices 2D, AdamW (lr 3e-4) sobre embeddings y vectores; 
 Sin la corriente sint (corrida sin sintéticos), su peso pasa a py: 75/25 en el tramo estable y 60/40 en el decaimiento;
 la mezcla efectiva queda en config.json. El log lleva eta_h, las horas que faltan al ritmo del último tramo.
 
-Artefactos en --out: config.json, log.jsonl, ckpt.pt (reanudable), estable.pt (antes del decaimiento), final.pt (con MTP;
-export_hf lo descarta).
+Artefactos en --out: config.json, log.jsonl, ckpt.pt (reanudable), estable.pt (antes del decaimiento, con el estado de
+los optimizadores para ramificar otros decaimientos), final.pt (con MTP; export_hf lo descarta) y fotos/paso-NNNNNN.safetensors
+cada --foto-cada pasos: pesos fp32 del modelo, sin pickle, con paso, tokens y fase en los metadatos (trayectoria para
+ramificar decaimientos y para medir compresión de checkpoints fuera de la corrida, p. ej. con z-space-core).
 Uso: python -m arges.train --datos DATOS_ARGES --out runs/arges40m --compile [--flex] [--escala 1.0]
 """
 from __future__ import annotations
@@ -67,6 +69,15 @@ def lote(corrientes, mezcla, rng, B, ctx):
     return t[:, :-1], t[:, 1:], c[:, 1:]
 
 
+def foto(model, path: Path, meta: dict):
+    """Pesos fp32 del modelo en safetensors (escritura atómica). La cabeza está atada: no hay tensores compartidos."""
+    from safetensors.torch import save_file
+    sd = {k: v.detach().contiguous().cpu() for k, v in model.state_dict().items()}
+    tmp = path.with_suffix(".tmp")
+    save_file(sd, str(tmp), metadata={k: str(v) for k, v in meta.items()})
+    tmp.replace(path)
+
+
 def commit():
     try:
         return subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=Path(__file__).parent,
@@ -118,6 +129,9 @@ def entrenar(a):
         from frenotermico import FrenoEnProceso
         freno = FrenoEnProceso(traza=str(out / "freno.csv")); freno.monitor.iniciar()
 
+    fotos = out / "fotos"
+    if a.foto_cada:
+        fotos.mkdir(exist_ok=True)
     log = open(out / "log.jsonl", "a")
     t0 = tlast = time.time(); ultimo_ck = time.time(); toks = 0
     model.train()
@@ -157,7 +171,12 @@ def entrenar(a):
             toks = 0
             log.write(json.dumps(rec) + "\n"); log.flush(); print(json.dumps(rec), flush=True)
         if step == d0 - 1:
-            guardar(model, out / "estable.pt", {"step": step, "tokens": (step + 1) * bt})
+            guardar(model, out / "estable.pt", {"step": step, "tokens": (step + 1) * bt,
+                                                 "opts": [o.state_dict() for o in opts], "rng": rng.bit_generator.state})
+        if a.foto_cada and (step + 1) % a.foto_cada == 0:
+            foto(model, fotos / f"paso-{step + 1:06d}.safetensors",
+                 {"paso": step + 1, "tokens": (step + 1) * bt, "fase": "dec" if dec else "est", "commit": cfg["commit"],
+                  "config": json.dumps(c.__dict__)})
         if a.ckpt_min and time.time() - ultimo_ck > a.ckpt_min * 60:
             torch.save({"model": model.state_dict(), "opts": [o.state_dict() for o in opts], "step": step,
                         "rng": rng.bit_generator.state}, ckp)
@@ -168,7 +187,7 @@ def entrenar(a):
     print("fin", flush=True)
 
 
-def main():
+def parser():
     ap = argparse.ArgumentParser()
     ap.add_argument("--datos", required=True); ap.add_argument("--out", required=True); ap.add_argument("--seed", type=int, default=1337)
     ap.add_argument("--tokens", type=float, default=6.0e9); ap.add_argument("--warm", type=float, default=0.15e9)
@@ -185,7 +204,12 @@ def main():
     ap.add_argument("--compile", action="store_true"); ap.add_argument("--flex", action="store_true")
     ap.add_argument("--freno", default=""); ap.add_argument("--log-every", type=int, default=20)
     ap.add_argument("--ckpt-min", type=float, default=20)
-    entrenar(ap.parse_args())
+    ap.add_argument("--foto-cada", type=int, default=1000, help="pasos entre fotos del modelo (0 = ninguna)")
+    return ap
+
+
+def main():
+    entrenar(parser().parse_args())
 
 
 if __name__ == "__main__":

@@ -8,7 +8,7 @@ cd /workspace/chispa-lab
 mkdir -p logs
 D=/workspace/datos_arges
 B20=/workspace/hf/chispa-20m-python
-P=$(nproc)
+P=${PROCS:-$(python3 servidor/cpus.py)}  # CPUs que el contenedor puede usar de verdad (nproc ve las del host)
 paso() { local n=$1; shift; if [ -f "logs/$n.done" ]; then echo "ya hecho: $n"; return; fi
          echo "$(date -u +%FT%TZ) empieza $n"; "$@" > "logs/$n.log" 2>&1; touch "logs/$n.done"; }
 

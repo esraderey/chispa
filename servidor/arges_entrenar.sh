@@ -12,7 +12,7 @@ D=/workspace/datos_arges
 B20=/workspace/hf/chispa-20m-python
 R=/workspace/runs/arges40m
 HF=/workspace/hf/chispa-arges-40m-python
-P=$(nproc)
+P=${PROCS:-$(python3 servidor/cpus.py)}  # CPUs que el contenedor puede usar de verdad (nproc ve las del host)
 U=(); [ "$UMBRAL" = "ninguno" ] || U=(--umbral-edu "$UMBRAL")
 paso() { local n=$1; shift; if [ -f "logs/$n.done" ]; then echo "ya hecho: $n"; return; fi
          echo "$(date -u +%FT%TZ) empieza $n"; "$@" > "logs/$n.log" 2>&1; touch "logs/$n.done"; }
