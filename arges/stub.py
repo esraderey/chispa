@@ -85,7 +85,10 @@ def stub_de_arbol(tree: ast.Module) -> str:
                     cuerpo.append(ast.Assign(targets=[ast.Name(t.id)], value=ast.Constant(...), lineno=0))
     if not cuerpo:
         return ""
-    txt = ast.unparse(ast.fix_missing_locations(ast.Module(body=cuerpo, type_ignores=[])))
+    try:
+        txt = ast.unparse(ast.fix_missing_locations(ast.Module(body=cuerpo, type_ignores=[])))
+    except RecursionError:
+        return ""
     # "def f(x) -> int:\n    ..." -> "def f(x) -> int: ..."
     lineas = []
     for l in txt.split("\n"):

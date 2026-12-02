@@ -46,6 +46,9 @@ if os.path.exists(TRAIN):
     r["train_registros"] = sum(1 for _ in open(TRAIN))
     r["train_ultimo"] = json.loads(lineas[-1]) if lineas else None
     r["train_edad_s"] = int(time.time() - os.path.getmtime(TRAIN))
+du = run("du", "-sb", B)  # en RunPod /workspace es MooseFS: df muestra el clúster entero, no la cuota del volumen
+if du and du.split()[0].isdigit():
+    r["workspace_gb"] = round(int(du.split()[0]) / 1e9, 1)
 try:
     d = shutil.disk_usage(B)
     r["disco_pct"] = round(100 * d.used / d.total, 1); r["disco_libre_gb"] = round(d.free / 1e9, 1)

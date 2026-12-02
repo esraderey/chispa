@@ -1,0 +1,13 @@
+Writing model shards:   0%|          | 0/1 [00:00<?, ?it/s]Writing model shards: 100%|██████████| 1/1 [00:00<00:00,  6.30it/s]Writing model shards: 100%|██████████| 1/1 [00:00<00:00,  6.28it/s]
+Loading weights:   0%|          | 0/222 [00:00<?, ?it/s]Loading weights: 100%|██████████| 222/222 [00:00<00:00, 2291.24it/s]
+{
+ "origen": "/workspace/runs/arges40m/final.pt",
+ "paso": 22889,
+ "tokens": 6000214016,
+ "params_unicos": 39733120,
+ "bytes_safetensors": 79490616,
+ "sha256_safetensors": "02736c442031a981cdb29338536063b18051c62f10c8badeab6638d8d03c887e",
+ "dif_max_logits_fp32": 7.62939453125e-05,
+ "dif_max_logits_recarga_bf16": 5.817413330078125e-05,
+ "mtp_descartado": true
+}

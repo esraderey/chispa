@@ -81,10 +81,12 @@ def tokens_comentario(src):
     for l in src.split("\n"):
         ini.append(k); k += len(l) + 1
     try:
-        for t in tokenize.generate_tokens(io.StringIO(src).readline):
-            if t.type == tokenize.COMMENT:
-                out.append((ini[t.start[0] - 1] + t.start[1], ini[t.end[0] - 1] + t.end[1]))
-    except (tokenize.TokenError, IndentationError, SyntaxError, IndexError):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            for t in tokenize.generate_tokens(io.StringIO(src).readline):
+                if t.type == tokenize.COMMENT:
+                    out.append((ini[t.start[0] - 1] + t.start[1], ini[t.end[0] - 1] + t.end[1]))
+    except (tokenize.TokenError, IndentationError, SyntaxError, IndexError, RecursionError):
         return []
     return out
 

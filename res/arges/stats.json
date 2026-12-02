@@ -1,0 +1,29 @@
+{
+ "filtros": {
+  "registros": 5361373,
+  "aceptados": 2482063,
+  "licencia": 2066260,
+  "no_parsea": 453381,
+  "literales": 237695,
+  "autogenerado": 120709,
+  "control": 1256,
+  "anidado": 9
+ },
+ "particion": {
+  "train_repos": 226119,
+  "train_archivos": 2406925,
+  "train_chars": 23311827123,
+  "heldout_repos": 6958,
+  "heldout_archivos": 75138,
+  "heldout_chars": 667275220
+ },
+ "licencias": [
+  "apache-2.0",
+  "bsd-2-clause",
+  "bsd-3-clause",
+  "isc",
+  "mit"
+ ],
+ "max_literales": 0.65,
+ "python": "3.12.3"
+}

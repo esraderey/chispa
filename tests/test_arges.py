@@ -271,3 +271,46 @@ def test_entrenamiento_con_fotos(tmp_path, tk):
     assert not torch.equal(pesos[0]["layers.0.mlp.up_proj.weight"], pesos[1]["layers.0.mlp.up_proj.weight"])
     est = torch.load(out / "estable.pt", weights_only=False)
     assert est["step"] == 4 and len(est["opts"]) == 2 and (out / "final.pt").exists() and not (out / "ckpt.pt").exists()
+
+
+def test_anidamiento_extremo():
+    """Un AST que ast.parse acepta pero ast.dump no (falló en el pod con codeparrot-clean) se rechaza, no revienta."""
+    from arges.corpus import filtrar
+    from arges.stub import stub
+    import ast, sys
+    src = "x = " + " + ".join(["1"] * 1500) + "\n"  # 1,500 términos: parsea, pero ast.dump agota la recursión
+    # Con el límite por defecto de Python (1000), como en la etapa de datos. torch.compile lo sube (la prueba de flex
+    # corre antes en la GPU) y entonces ast.dump sí llega: se fija aquí para que la prueba no dependa del orden.
+    limite = sys.getrecursionlimit()
+    sys.setrecursionlimit(1000)
+    try:
+        ast.parse(src)
+        assert filtrar("a.py", src, "mit")[0] == "anidado"
+        s = stub("X = " + " + ".join(["1"] * 1500) + "\ndef f(a: int) -> int:\n    return a\n")
+    finally:
+        sys.setrecursionlimit(limite)
+    assert s == "X = ...\ndef f(a: int) -> int: ...\n"
+
+
+def test_generar_lotes_acotados(tk):
+    """El lote de generación se achica con prompts largos (OOM en la H100 con L = 4,096 y lote 64) y el resultado no
+    depende del tamaño del lote."""
+    pytest.importorskip("transformers")
+    from transformers import PreTrainedTokenizerFast
+    from arges.evaluar import generar
+    from arges.export_hf import a_hf
+    torch.manual_seed(0)
+    hf = a_hf(Arges(Config(**{**CHICO, "vocab": 768}))).eval()
+    htk = PreTrainedTokenizerFast(tokenizer_object=tk, pad_token="<|fim_pad|>", padding_side="left")
+    base = (RAIZ / "arges" / "stub.py").read_text(encoding="utf-8")
+    prompts = [base[k * 37: k * 37 + 8 + 9 * k] for k in range(12)]  # de ~2 a ~40 tokens
+    lotes, gen0 = [], hf.generate
+
+    def espia(**kw):
+        lotes.append(tuple(kw["input_ids"].shape)); return gen0(**kw)
+    hf.generate = espia
+    a = generar(hf, htk, prompts, max_new=4, lote=8, presupuesto=3000)
+    assert sum(b for b, _ in lotes) == len(prompts)
+    assert all(b == 1 or b * (L + 4) ** 2 <= 3000 for b, L in lotes) and 1 < max(b for b, _ in lotes) < 8
+    lotes.clear()
+    assert generar(hf, htk, prompts, max_new=4, lote=1) == a
